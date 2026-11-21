@@ -134,12 +134,25 @@ pub fn make_dummy_hash(argon2: &Argon2<'static>) -> Result<PasswordHash, AuthErr
         .map_err(AuthError::Argon2)
 }
 
+pub fn hash_password(argon2: &Argon2<'static>, password: &str) -> Result<String, AuthError> {
+    let salt = os_salt()?;
+    argon2
+        .hash_password_with_salt(password.as_bytes(), &salt)
+        .map(|hash| hash.to_string())
+        .map_err(AuthError::Argon2)
+}
+
+#[tracing::instrument(skip(state, payload), fields(http.status_code))]
 pub async fn login(
     State(state): State<AppState>,
     Json(payload): Json<LoginRequest>,
 ) -> Result<impl IntoResponse, AuthError> {
-    payload.validate().map_err(|_| AuthError::InvalidInput)?;
+    if payload.validate().is_err() {
+        tracing::Span::current().record("http.status_code", 400);
+        return Err(AuthError::InvalidInput);
+    }
     if payload.password.expose_secret().len() > MAX_PASSWORD_BYTES {
+        tracing::Span::current().record("http.status_code", 400);
         return Err(AuthError::InvalidInput);
     }
 
@@ -169,7 +182,10 @@ pub async fn login(
 
     let user = match (user, verified) {
         (Some(u), true) => u,
-        _ => return Err(AuthError::InvalidCredentials),
+        _ => {
+            tracing::Span::current().record("http.status_code", 401);
+            return Err(AuthError::InvalidCredentials);
+        }
     };
 
     let exp = SystemTime::now()
@@ -183,6 +199,8 @@ pub async fn login(
         exp,
     };
     let token = encode(&Header::default(), &claims, &state.jwt_key)?;
+    tracing::Span::current().record("http.status_code", 200);
+    tracing::info!("login request completed");
 
     let cookie = format!(
         "auth_token={token}; HttpOnly; Secure; Path=/; Max-Age={SESSION_TTL_SECS}; SameSite=Strict"

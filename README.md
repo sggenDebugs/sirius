@@ -11,6 +11,17 @@ A real-time collaborative Kanban board written in Rust (Axum) and React. Deploye
 1. **Backend:** `cd sirius-backend && cargo run`
 2. **Frontend:** `cd sirius-frontend && npm install && npm run dev`
 
+### Auth login troubleshooting (JWT crypto provider panic)
+
+The auth service signs a JWT after validating the user's credentials. If
+`jsonwebtoken` panics because it cannot determine a crypto provider, the login
+request may surface as `502 Bad Gateway` even though the credentials are valid:
+the panic interrupts the success response before it is sent. The auth service
+selects the `rust_crypto` feature and installs its default provider during
+startup to prevent this failure. Wrong credentials should still return
+`401 Unauthorized`; successful login should return `200 OK` and set the
+HttpOnly `auth_token` cookie.
+
 ## AWS EC2 Deployment Guide
 
 To deploy Sirius to your AWS EC2 instance, follow these steps:

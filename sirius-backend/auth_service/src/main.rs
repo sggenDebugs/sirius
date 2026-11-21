@@ -23,6 +23,10 @@ async fn main() -> ExitCode {
 }
 
 async fn run() -> Result<(), String> {
+    jsonwebtoken::crypto::rust_crypto::DEFAULT_PROVIDER
+        .install_default()
+        .map_err(|_| "failed to install JWT crypto provider".to_owned())?;
+
     match dotenvy::dotenv() {
         Ok(_) => {}
         Err(dotenvy::Error::Io(error)) if error.kind() == std::io::ErrorKind::NotFound => {}
