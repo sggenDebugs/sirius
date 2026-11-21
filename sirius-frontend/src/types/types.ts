@@ -1,9 +1,4 @@
-const UserRole = {
-    Viewer: 0,
-    Editor: 1,
-    Admin: 2
-} as const;
-type UserRoleType = typeof UserRole[keyof typeof UserRole];
+type UserRoleType = 0 | 1 | 2;
 
 export const KanbanBoardOp = {
     CreateTask: 0,
@@ -29,7 +24,7 @@ export interface KanbanBoardPayload {
     taskId?: string;      // ID of the task being affected
     columnId?: string;    // ID of the source or destination column
     content?: string;     // The actual data (e.g., task title, description, or chat text)
-    metadata?: any;       // Optional: For extra data like priority, tags, or assignee
+    metadata?: Record<string, unknown>; // Optional: Extra operation data
     userId: string;       // Who performed the action (for audit logs and presence)
     timestamp: number;    // When the action occurred
 }

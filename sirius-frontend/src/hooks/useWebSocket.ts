@@ -1,10 +1,8 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
-import type { Message, UserJoinPayload, KanbanBoardPayload } from '../types/types';
+import { useEffect, useRef, useCallback } from 'react';
+import type { UserJoinPayload, KanbanBoardPayload } from '../types/types';
 import { KanbanBoardOp } from '../types/types';
 
 export const useSiriusSocket = (url: string, user: UserJoinPayload) => {
-    const [tasks, setTasks] = useState<Record<string, any>>({});
-    const [columns, setColumns] = useState<Record<string, any>>({});
     const ws = useRef<WebSocket | null>(null);
 
     useEffect(() => {
@@ -51,5 +49,5 @@ export const useSiriusSocket = (url: string, user: UserJoinPayload) => {
         }
     }, []);
 
-    return { tasks, columns, sendOperation };
+    return { sendOperation };
 };

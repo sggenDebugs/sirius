@@ -22,8 +22,9 @@ export async function login(email: string, password: string): Promise<LoginRespo
   try {
     response = await fetch('/api/login', {
       method: 'POST',
+      credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },
-      // Same-origin requests accept and send the HttpOnly session cookie by default.
+      // The browser handles the HttpOnly session cookie; frontend code never reads it.
       body: JSON.stringify({ email, password }),
     })
   } catch {
