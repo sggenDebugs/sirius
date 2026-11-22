@@ -3,8 +3,6 @@ name = "auth_service"
 version = "0.1.0"
 edition = "2024"
 
-[workspace]
-
 [dependencies]
 tokio = { version = "1", features = ["full", "tracing"] }
 console-subscriber = "0.4" # Check for the latest 2026 version

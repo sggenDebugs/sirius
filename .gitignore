@@ -27,6 +27,6 @@ dist-ssr
 
 # Sirius
 sirius-backend/target
-sirius-backend/auth_service/.env
+sirius-backend/.env
 sirius-backend/auth_service/target
 sirius-backend/board_card_service/.sqlx

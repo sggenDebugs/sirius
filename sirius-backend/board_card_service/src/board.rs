@@ -3,7 +3,7 @@ use chrono::{DateTime, Utc};
 
 #[derive(Debug, FromRow)]
 pub struct Board {
-    pub id: i64,
+    pub id: i32,
     pub title: String,
     pub created_at: DateTime<Utc>,
 }

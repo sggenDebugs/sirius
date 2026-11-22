@@ -1,13 +1,33 @@
+use std::{env, process::ExitCode};
+
 use sqlx::postgres::PgPoolOptions;
 use board_card_service::board::{get_all_boards, create_board, rename_board_title, delete_board};
 
-
-// Execute here for stub only
 #[tokio::main]
-async fn main() -> Result<(), sqlx::Error> {
-    const DATABASE: &str = "postgres://sggen:Ipg@qn242526@localhost:5432/kanbandb";
-    let pool = PgPoolOptions::new().max_connections(5).connect(DATABASE).await?;
-    println!("Successfully connected to {DATABASE}!");
+async fn main() -> ExitCode {
+    match run().await {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(error) => {
+            eprintln!("{error}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+async fn run() -> Result<(), String> {
+    match dotenvy::dotenv() {
+        Ok(_) => {}
+        Err(dotenvy::Error::Io(error)) if error.kind() == std::io::ErrorKind::NotFound => {}
+        Err(error) => return Err(format!("failed to load .env: {error}")),
+    }
+
+    let database_url = env::var("DATABASE_URL")
+        .map_err(|_| "DATABASE_URL must be set".to_owned())?;
+    let pool = PgPoolOptions::new()
+        .max_connections(5)
+        .connect(&database_url)
+        .await
+        .map_err(|_| "failed to connect to the database configured by DATABASE_URL".to_owned())?;
 
     match get_all_boards(&pool).await {
         Ok(boards) => {

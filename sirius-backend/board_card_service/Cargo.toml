@@ -7,3 +7,4 @@ edition = "2024"
 chrono = "0.4.45"
 sqlx = { version = "0.8", features = ["postgres", "runtime-tokio-native-tls", "chrono"] }
 tokio = { version = "1", features = ["full"] }
+dotenvy = "0.15.7"
