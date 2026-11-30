@@ -48,7 +48,7 @@ pub struct LoginRequest {
 /// Database row. Not `Serialize`: the hash must never leave the process.
 #[derive(sqlx::FromRow)]
 struct UserRow {
-    id: i64,
+    id: i32,
     password: String,
 }
 
@@ -61,7 +61,7 @@ struct Claims {
 #[derive(Serialize)]
 pub struct AuthResponse {
     pub message: &'static str,
-    pub user_id: i64,
+    pub user_id: i32,
 }
 
 #[derive(Debug, thiserror::Error)]

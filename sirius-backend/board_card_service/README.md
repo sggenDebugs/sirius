@@ -2,7 +2,7 @@
 
 ## Board API
 
-Apply `migrations/0001_create_board.sql` to the existing database schema.
+Apply `../db/0001_create_board.sql` to the existing database schema.
 Start the service with `DATABASE_URL` and the same `JWT_SECRET`
 used by `auth_service`. It listens on `127.0.0.1:8081` by default. Set
 `BOARD_BIND_ADDR` to change the bind address.
