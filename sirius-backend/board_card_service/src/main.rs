@@ -29,6 +29,7 @@ struct AppState {
 #[derive(Deserialize, Serialize)]
 struct Claims {
     sub: String,
+    exp: u64,
 }
 
 struct User {
@@ -125,7 +126,7 @@ async fn authenticate(
         .sub
         .parse::<i32>()
         .map_err(|_| ApiError::Unauthorized)?;
-    sqlx::query_as::<_, (i32, String)>("SELECT id, role FROM public.\"user\" WHERE id = $1")
+    sqlx::query_as::<_, (i32, String)>("SELECT id, role FROM \"user\" WHERE id = $1")
         .bind(id)
         .fetch_optional(&state.pool)
         .await
