@@ -1,5 +1,25 @@
 # Board and card service
 
+## Board API
+
+Apply `migrations/0001_create_board.sql` to the existing database schema.
+Start the service with `DATABASE_URL` and the same `JWT_SECRET`
+used by `auth_service`. It listens on `127.0.0.1:8081` by default. Set
+`BOARD_BIND_ADDR` to change the bind address.
+
+- `GET /api/boards` lists boards owned by the authenticated user. Admins can
+  list every board.
+- `POST /api/boards` creates a board for users whose database role is
+  `project_manager` or `admin`. Send JSON with a required `title` and optional
+  `description`.
+- `PUT /api/boards/{id}` updates the name and description for the owner or an
+  admin.
+
+Requests accept the auth service's `auth_token` cookie or an
+`Authorization: Bearer <token>` header. Board titles are unique
+case-insensitively across all boards. New boards record their owner. Existing
+boards keep a null owner until an administrator assigns one.
+
 ## Building
 
 The service uses SQLx compile-time query checking. A compatible PostgreSQL

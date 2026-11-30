@@ -7,6 +7,7 @@ use sqlx::PgPool;
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     dotenvy::dotenv().ok();
+    let id = env::var("SEED_ID").unwrap_or_else(|_| "1".to_owned()).parse::<i32>()?;
     let email = env::var("SEED_EMAIL")?;
     let password = env::var("SEED_PASSWORD")?;
     let role = env::var("SEED_ROLE").unwrap_or_else(|_| "viewer".to_owned());
@@ -20,10 +21,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let password_hash = hash_password(&argon2, &password)?;
     let pool = PgPool::connect(&database_url).await?;
     let result = sqlx::query(
-        "INSERT INTO users (email, password, role) \
-         SELECT $1, $2, $3 \
-         WHERE NOT EXISTS (SELECT 1 FROM users WHERE email = $1)",
+        "INSERT INTO public.\"user\" (id, email, password, role) \
+         SELECT $1, $2, $3, $4 \
+         WHERE NOT EXISTS (SELECT 1 FROM public.\"user\" WHERE id = $1 AND email = $2)",
     )
+    .bind(id)
     .bind(&email)
     .bind(password_hash)
     .bind(role)

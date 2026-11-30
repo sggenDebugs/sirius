@@ -4,7 +4,11 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-chrono = "0.4.45"
+axum = "0.7"
+chrono = { version = "0.4.45", features = ["serde"] }
+jsonwebtoken = { version = "10", features = ["rust_crypto"] }
+serde = { version = "1", features = ["derive"] }
 sqlx = { version = "0.8", features = ["postgres", "runtime-tokio-native-tls", "chrono"] }
 tokio = { version = "1", features = ["full"] }
 dotenvy = "0.15.7"
+tracing = "0.1"

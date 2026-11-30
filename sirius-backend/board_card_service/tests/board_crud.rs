@@ -1,5 +1,14 @@
-use board_card_service::board::{create_board, delete_board, get_all_boards, rename_board_title};
-use sqlx::{PgPool, postgres::PgPoolOptions};
+use board_card_service::board::{
+    create_board,
+    delete_board,
+    list_boards,
+    update_board
+};
+
+use sqlx::{
+    PgPool,
+    postgres::PgPoolOptions
+};
 
 async fn test_pool() -> PgPool {
     let _ = dotenvy::from_path("../.env");
@@ -16,33 +25,80 @@ async fn test_pool() -> PgPool {
 }
 
 async fn create_test_table(pool: &PgPool) {
-    sqlx::query("CREATE TEMP TABLE board (id INT4 PRIMARY KEY, title VARCHAR(255) NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now())")
-        .execute(pool).await.expect("create temporary board table");
+    sqlx::query("CREATE TEMP TABLE \"user\" (id INTEGER PRIMARY KEY, role TEXT NOT NULL)")
+        .execute(pool)
+        .await
+        .expect("create temporary users table");
+    sqlx::query("INSERT INTO \"user\" (id, role) VALUES (1, 'project_manager')")
+        .execute(pool)
+        .await
+        .expect("insert test user");
+    sqlx::query(
+        "CREATE TEMP TABLE board 
+        (id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY, 
+        title VARCHAR(100) NOT NULL, 
+        description VARCHAR(4000), 
+        owner_user_id INTEGER REFERENCES \"user\"(id), 
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now(), 
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT now())",
+    )
+    .execute(pool)
+    .await
+    .expect("create temporary board table");
+    sqlx::query("CREATE UNIQUE INDEX board_name_unique_ci ON board (lower(title))")
+        .execute(pool)
+        .await
+        .expect("create board name index");
 }
 
 #[tokio::test]
 async fn list_empty_multiple_create_rename_and_delete() {
     let pool = test_pool().await;
     create_test_table(&pool).await;
-    assert!(get_all_boards(&pool).await.unwrap().is_empty());
-    assert_eq!(create_board(&pool, i32::MIN, "").await.unwrap(), i32::MIN);
-    assert_eq!(create_board(&pool, i32::MAX, "second").await.unwrap(), i32::MAX);
-    let boards = get_all_boards(&pool).await.unwrap();
+    assert!(list_boards(&pool, 1, false).await.unwrap().is_empty());
+    assert!(create_board(&pool, 1, " ", None).await.is_err());
+    create_board(&pool, 1, "first", Some("")).await.unwrap();
+    create_board(&pool, 1, "second", None).await.unwrap();
+    let boards = list_boards(&pool, 1, false).await.unwrap();
     assert_eq!(boards.len(), 2);
-    assert!(boards.iter().any(|b| b.id == i32::MIN && b.title.is_empty()));
-    assert_eq!(rename_board_title(&pool, i32::MAX, "renamed").await.unwrap(), i32::MAX);
-    assert_eq!(delete_board(&pool, i32::MIN).await.unwrap(), i32::MIN);
-    assert!(delete_board(&pool, i32::MIN).await.is_err());
-    assert!(rename_board_title(&pool, 123, "missing").await.is_err());
-    assert!(delete_board(&pool, 123).await.is_err());
+    assert!(
+        boards
+            .iter()
+            .any(|board| board.title == "first" && board.description.as_deref() == Some(""))
+    );
+    let id = boards
+        .iter()
+        .find(|board| board.title == "second")
+        .unwrap()
+        .id;
+    assert_eq!(
+        update_board(&pool, id, 1, false, "renamed", None)
+            .await
+            .unwrap()
+            .unwrap()
+            .title,
+        "renamed"
+    );
+    assert!(
+        update_board(&pool, i32::MAX, 1, false, "missing", None)
+            .await
+            .unwrap()
+            .is_none()
+    );
+    assert!(delete_board(&pool, id, 1, false).await.unwrap());
+    assert!(!delete_board(&pool, id, 1, false).await.unwrap());
 }
 
 #[tokio::test]
 async fn duplicate_id_and_overlong_title_return_database_errors() {
     let pool = test_pool().await;
     create_test_table(&pool).await;
-    create_board(&pool, 1, "one").await.unwrap();
-    assert!(create_board(&pool, 1, "duplicate").await.is_err());
-    assert!(create_board(&pool, 2, &"x".repeat(256)).await.is_err());
-    assert_eq!(get_all_boards(&pool).await.unwrap().len(), 1);
+    create_board(&pool, 1, "one", None).await.unwrap();
+    assert!(create_board(&pool, 1, "ONE", None).await.is_err());
+    assert!(
+        create_board(&pool, 1, &"x".repeat(101), None)
+            .await
+            .is_err()
+    );
+    assert_eq!(list_boards(&pool, 1, false).await.unwrap().len(), 1);
 }

@@ -1,3 +1,8 @@
 pub mod board;
 
-pub use board::{get_all_boards, create_board, rename_board_title, delete_board};
+pub use board::{
+    create_board,
+    delete_board,
+    list_boards,
+    update_board
+};

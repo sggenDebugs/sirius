@@ -2,23 +2,23 @@ use std::{
     sync::Arc,
     time::{SystemTime, UNIX_EPOCH},
 };
-
 use argon2::{
-    password_hash, Algorithm, Argon2, Params, PasswordHash, PasswordHasher, PasswordVerifier,
-    Version,
+    password_hash,
+    Argon2,
+    PasswordHash, 
+    PasswordHasher, 
+    PasswordVerifier,
 };
 use axum::{
     extract::State,
     http::{header::SET_COOKIE, StatusCode},
     response::{IntoResponse, Response},
-    routing::post,
-    Json, Router,
+    Json,
 };
 use jsonwebtoken::{encode, EncodingKey, Header};
 use secrecy::{ExposeSecret, SecretString};
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
-use tokio::net::TcpListener;
 use validator::Validate;
 
 const SESSION_TTL_SECS: u64 = 3600;
@@ -35,8 +35,6 @@ pub struct AppState {
     pub pool: PgPool,
     pub jwt_key: Arc<EncodingKey>,
     pub argon2: Arc<Argon2<'static>>,
-    /// Parsed once at startup. Verified against when the email is unknown, so
-    /// unknown and wrong-password logins spend the same Argon2 work.
     pub dummy_hash: PasswordHash,
 }
 
@@ -56,7 +54,7 @@ struct UserRow {
 
 #[derive(Serialize)]
 struct Claims {
-    sub: String, // RFC 7519: `sub` is a string
+    sub: String,
     exp: u64,
 }
 
@@ -106,7 +104,7 @@ impl IntoResponse for AuthError {
     }
 }
 
-/// Fill a fresh salt from the OS CSPRNG. Never reuse or derive salts.
+/// Generate salt from the OS CSPRNG
 fn os_salt() -> Result<[u8; SALT_LEN], AuthError> {
     let mut salt = [0u8; SALT_LEN];
     getrandom::fill(&mut salt).map_err(AuthError::Random)?;
@@ -158,7 +156,7 @@ pub async fn login(
 
     let user = sqlx::query_as!(
         UserRow,
-        "SELECT id, password FROM users WHERE email = $1",
+        "SELECT id, password FROM public.\"user\" WHERE email = $1",
         payload.email
     )
     .fetch_optional(&state.pool)
