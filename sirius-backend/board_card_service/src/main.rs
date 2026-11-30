@@ -14,7 +14,7 @@ use board_card_service::board::{
 
 use jsonwebtoken::{DecodingKey, Validation, decode};
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use sqlx::{PgPool, postgres::PgPoolOptions};
 
@@ -26,7 +26,7 @@ struct AppState {
     jwt_key: DecodingKey,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Serialize)]
 struct Claims {
     sub: String,
 }
@@ -36,6 +36,7 @@ struct User {
     role: String,
 }
 
+#[derive(Debug)]
 enum ApiError {
     Unauthorized,
     Forbidden,
@@ -270,3 +271,7 @@ async fn delete_board_handler(
         .then_some(StatusCode::NO_CONTENT)
         .ok_or(ApiError::NotFound)
 }
+
+#[cfg(test)]
+#[path = "main_tests.rs"]
+mod tests;
